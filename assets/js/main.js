@@ -965,7 +965,7 @@ document.addEventListener('DOMContentLoaded', () => {
     for (let i = 0; i < scripts.length; i++) {
       const src = scripts[i].getAttribute('src') || '';
       if (/main\.js(\?|#|$)/.test(src)) {
-        return new URL('experiments.js?v=xp4', scripts[i].src).href;
+        return new URL('experiments.js?v=xp16', scripts[i].src).href;
       }
     }
     return new URL('assets/js/experiments.js', window.location.href).href;
