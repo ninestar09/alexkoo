@@ -5,9 +5,13 @@
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
 
-  <title>Mr.Koo Portfolio</title>
-  <meta content="" name="description">
-  <meta content="" name="keywords">
+  <title>Contact | Alex Koo</title>
+  <meta content="Get in touch with Alex Koo, a New York 3D and XR developer, about virtual production, real-time graphics, XR and generative AI projects." name="description">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Alex Koo">
+  <meta property="og:title" content="Contact | Alex Koo">
+  <meta property="og:description" content="Get in touch with Alex Koo, a New York 3D and XR developer, about virtual production, real-time graphics, XR and generative AI projects.">
+  <meta name="twitter:card" content="summary">
 
   <!-- Favicons -->
   <link href="assets/img/favicon.png" rel="icon">
@@ -134,7 +138,9 @@
         <div class="row justify-content-center mt-4">
 
           <div class="col-lg-9">
-            <form action="forms/contact.php" method="post" role="form" class="php-email-form">
+            <!-- Contact form is handled by Formspree (GitHub Pages cannot run PHP).
+                 Replace YOUR_FORM_ID with the ID from https://formspree.io/ -->
+            <form action="https://formspree.io/f/YOUR_FORM_ID" method="POST" role="form" class="php-email-form" id="contact-form">
               <div class="row">
                 <div class="col-md-6 form-group">
                   <input type="text" name="name" class="form-control" id="name" placeholder="Your Name" required>
@@ -144,7 +150,7 @@
                 </div>
               </div>
               <div class="form-group mt-3">
-                <input type="text" class="form-control" name="subject" id="subject" placeholder="Subject" required>
+                <input type="text" class="form-control" name="_subject" id="subject" placeholder="Subject" required>
               </div>
               <div class="form-group mt-3">
                 <textarea class="form-control" name="message" rows="5" placeholder="Message" required></textarea>
@@ -186,7 +192,32 @@
   <script src="assets/vendor/swiper/swiper-bundle.min.js"></script>
   <script src="assets/vendor/glightbox/js/glightbox.min.js"></script>
   <script src="assets/vendor/aos/aos.js"></script>
-  <script src="assets/vendor/php-email-form/validate.js"></script>
+  <script>
+    // Sends the contact form to Formspree and shows the template's loading / sent / error states.
+    (function () {
+      const form = document.getElementById('contact-form');
+      if (!form) return;
+      const show = (sel, on) => form.querySelector(sel).classList.toggle('d-block', on);
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        show('.loading', true); show('.error-message', false); show('.sent-message', false);
+        try {
+          if (form.action.includes('YOUR_FORM_ID')) throw new Error('The contact form is not set up yet. Please email me directly.');
+          const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+          if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error((data.errors || []).map((e) => e.message).join(', ') || 'Something went wrong. Please try again.');
+          }
+          form.reset();
+          show('.loading', false); show('.sent-message', true);
+        } catch (err) {
+          show('.loading', false);
+          form.querySelector('.error-message').textContent = err.message;
+          show('.error-message', true);
+        }
+      });
+    })();
+  </script>
 
   <!-- Template Main JS File -->
   <script src="assets/js/main.js?v=intro17"></script>
