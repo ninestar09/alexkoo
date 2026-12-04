@@ -4,20 +4,35 @@ body.page-interactive3d {
     }
 
     body.page-interactive3d .bg-parallax,
-    body.page-interactive3d #footer,
     body.page-interactive3d .scroll-top {
       display: none !important;
     }
 
+    /* Slim footer pinned under the full-screen board */
+    body.page-interactive3d #footer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 5;
+      height: var(--xp-footer-h, 44px);
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #07070b;
+      font-size: 13px;
+    }
+
     .xp {
-      --hdr: 148px;
+      --hdr: 108px;
       --ease: cubic-bezier(0.77, 0, 0.18, 1);
       --dur: 0.9s;
       position: fixed;
       top: var(--hdr);
       left: 0;
       right: 0;
-      bottom: 0;
+      bottom: var(--xp-footer-h, 44px);
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -36,7 +51,7 @@ body.page-interactive3d {
       margin: 0 auto;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      grid-template-rows: minmax(0, 1.85fr) minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
       gap: 8px;
     }
 
@@ -691,7 +706,7 @@ body.page-interactive3d {
 
     @media (max-width: 768px) {
       .xp-shapes { flex-wrap: wrap; }
-      .xp { --hdr: 124px; }
+      .xp { --hdr: 96px; }
       .xp-board {
         grid-template-columns: 1fr;
         grid-template-rows: none;
