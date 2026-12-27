@@ -1,6 +1,11 @@
 body.page-interactive3d {
-      overflow: hidden;
+      overflow-x: hidden;
       background: #07070b;
+    }
+
+    /* While an experience is open it fills the screen, so stop the page scrolling behind it */
+    body.page-interactive3d:has(.xp.has-open) {
+      overflow: hidden;
     }
 
     body.page-interactive3d .bg-parallax,
@@ -8,31 +13,17 @@ body.page-interactive3d {
       display: none !important;
     }
 
-    /* Slim footer pinned under the full-screen board */
+    /* Footer sits in the normal page flow, with breathing room above it */
     body.page-interactive3d #footer {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 5;
-      height: var(--xp-footer-h, 44px);
-      padding: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #07070b;
-      font-size: 13px;
+      margin-top: 64px;
     }
 
     .xp {
       --hdr: 108px;
       --ease: cubic-bezier(0.77, 0, 0.18, 1);
       --dur: 0.9s;
-      position: fixed;
-      top: var(--hdr);
-      left: 0;
-      right: 0;
-      bottom: var(--xp-footer-h, 44px);
+      position: relative;
+      margin-top: var(--hdr);
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -52,11 +43,29 @@ body.page-interactive3d {
       display: grid;
       grid-template-columns: 1fr 1fr;
       grid-template-rows: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
+      flex: 0 0 auto;
+      height: clamp(560px, calc(100vh - var(--hdr) - 240px), 860px);
       gap: 8px;
     }
 
     .xp-row--wide {
       grid-column: 1 / -1;
+    }
+
+    /* Opened experience: take over the viewport under the header */
+    .xp.has-open {
+      position: fixed;
+      top: var(--hdr);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      margin-top: 0;
+      z-index: 20;
+    }
+
+    .xp.has-open .xp-board {
+      height: auto;
+      flex: 1 1 auto;
     }
 
     .xp.has-open .xp-board {
@@ -710,8 +719,8 @@ body.page-interactive3d {
       .xp-board {
         grid-template-columns: 1fr;
         grid-template-rows: none;
-        grid-auto-rows: minmax(112px, 1fr);
-        overflow-y: auto;
+        grid-auto-rows: 150px;
+        height: auto;
       }
       .xp-row__intro,
       .xp-row--wide .xp-row__intro { max-width: 62%; }
