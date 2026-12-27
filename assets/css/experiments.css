@@ -830,7 +830,7 @@ body.page-interactive3d {
       position: absolute;
       left: 50%;
       bottom: 18px;
-      z-index: 6;
+      z-index: 12;
       display: none;
       flex-wrap: nowrap;
       justify-content: center;
@@ -870,4 +870,9 @@ body.page-interactive3d {
     .xp-row.is-open .xp-play,
     .xp-row.is-open .xp-play * {
       pointer-events: auto;
+    }
+
+    /* The probe overlay covers the whole stage; let clicks reach the shape buttons */
+    .xp-row.is-open .xp-play .bbih-probes {
+      pointer-events: none;
     }
