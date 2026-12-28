@@ -1,23 +1,29 @@
 body.page-interactive3d {
-      overflow: hidden;
+      overflow-x: hidden;
       background: #07070b;
     }
 
+    /* While an experience is open it fills the screen, so stop the page scrolling behind it */
+    body.page-interactive3d:has(.xp.has-open) {
+      overflow: hidden;
+    }
+
     body.page-interactive3d .bg-parallax,
-    body.page-interactive3d #footer,
     body.page-interactive3d .scroll-top {
       display: none !important;
     }
 
+    /* Footer sits in the normal page flow, with breathing room above it */
+    body.page-interactive3d #footer {
+      margin-top: 64px;
+    }
+
     .xp {
-      --hdr: 148px;
+      --hdr: 108px;
       --ease: cubic-bezier(0.77, 0, 0.18, 1);
       --dur: 0.9s;
-      position: fixed;
-      top: var(--hdr);
-      left: 0;
-      right: 0;
-      bottom: 0;
+      position: relative;
+      margin-top: var(--hdr);
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -36,12 +42,30 @@ body.page-interactive3d {
       margin: 0 auto;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      grid-template-rows: minmax(0, 1.85fr) minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
+      flex: 0 0 auto;
+      height: clamp(560px, calc(100vh - var(--hdr) - 240px), 860px);
       gap: 8px;
     }
 
     .xp-row--wide {
       grid-column: 1 / -1;
+    }
+
+    /* Opened experience: take over the viewport under the header */
+    .xp.has-open {
+      position: fixed;
+      top: var(--hdr);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      margin-top: 0;
+      z-index: 20;
+    }
+
+    .xp.has-open .xp-board {
+      height: auto;
+      flex: 1 1 auto;
     }
 
     .xp.has-open .xp-board {
@@ -691,12 +715,12 @@ body.page-interactive3d {
 
     @media (max-width: 768px) {
       .xp-shapes { flex-wrap: wrap; }
-      .xp { --hdr: 124px; }
+      .xp { --hdr: 96px; }
       .xp-board {
         grid-template-columns: 1fr;
         grid-template-rows: none;
-        grid-auto-rows: minmax(112px, 1fr);
-        overflow-y: auto;
+        grid-auto-rows: 150px;
+        height: auto;
       }
       .xp-row__intro,
       .xp-row--wide .xp-row__intro { max-width: 62%; }
@@ -806,7 +830,7 @@ body.page-interactive3d {
       position: absolute;
       left: 50%;
       bottom: 18px;
-      z-index: 6;
+      z-index: 12;
       display: none;
       flex-wrap: nowrap;
       justify-content: center;
@@ -846,4 +870,9 @@ body.page-interactive3d {
     .xp-row.is-open .xp-play,
     .xp-row.is-open .xp-play * {
       pointer-events: auto;
+    }
+
+    /* The probe overlay covers the whole stage; let clicks reach the shape buttons */
+    .xp-row.is-open .xp-play .bbih-probes {
+      pointer-events: none;
     }

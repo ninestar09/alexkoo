@@ -5,9 +5,9 @@
 import * as GaussianSplats3D from '@mkkellogg/gaussian-splats-3d';
 import * as THREE from 'three';
 
-const DEFAULT_SCENE_FILE = 'punk_room.ply';
-/** Same-origin default when the file is in the repo (e.g. tracked with Git LFS). */
-const DEFAULT_SCENE_LOCAL_PATH = '3D_WEB_VIEW/assets/models/punk_room.ply';
+const DEFAULT_SCENE_FILE = 'punk_room.splat';
+/** Bundled room scan: 1M splats packed as .splat (32 MB, no Git LFS needed). */
+const DEFAULT_SCENE_LOCAL_PATH = '3D_WEB_VIEW/assets/models/punk_room.splat';
 /** Optional: comma- or space-separated absolute URLs (e.g. raw.githubusercontent.com) — see assets/spatial/README.md */
 const DEFAULT_SCENE_FALLBACK_URLS = [
   'assets/spatial/default.splat',
@@ -16,7 +16,6 @@ const DEFAULT_SCENE_FALLBACK_URLS = [
   'assets/spatial/sample.splat',
 ];
 const PREVIEW_SOURCES = {
-  'cube-rain': { src: 'cube-rain-embed.html', title: 'Cube Rain' },
   orion: { src: 'orion3d-embed.html', title: 'Orion Preview' },
 };
 
@@ -180,7 +179,7 @@ async function fetchBundledDefaultScene() {
     const res = await fetch(resolveSiteUrl(DEFAULT_SCENE_LOCAL_PATH));
     if (res.ok) {
       const data = await res.arrayBuffer();
-      if (isPlyArrayBuffer(data) && !isGitLfsPointerArrayBuffer(data)) {
+      if (data.byteLength >= 32 && data.byteLength % 32 === 0 && !isGitLfsPointerArrayBuffer(data)) {
         return { fileName: DEFAULT_SCENE_FILE, data, source: DEFAULT_SCENE_LOCAL_PATH };
       }
     }
@@ -198,6 +197,10 @@ async function fetchBundledDefaultScene() {
     if (rec) return rec;
   }
   return null;
+}
+
+function sceneLabel(fileName) {
+  return fileName === DEFAULT_SCENE_FILE ? 'Room scan · 3D Gaussian splat' : fileName;
 }
 
 function getExt(name) {
@@ -408,6 +411,7 @@ export function init() {
     previewButtons.forEach((btn) => {
       btn.classList.toggle('is-active', key != null && btn.dataset.smPreview === key);
     });
+    syncRail();
   }
 
   function setCubeRainUiActive(on) {
@@ -627,7 +631,7 @@ export function init() {
     if (!activePreview) return;
     hidePreview();
     if (layers.length) {
-      rebuildScenes();
+      rebuildScenes().then(syncRail);
     } else {
       showDropOverlay();
       setStatus('Ready');
@@ -850,7 +854,11 @@ export function init() {
       detachNavigationBoundsListener(viewer);
       delete viewer._navPivotSnapped;
       delete viewer._navBounds;
-      viewer.dispose();
+      try {
+        Promise.resolve(viewer.dispose()).catch(() => {});
+      } catch {
+        /* canvas already detached */
+      }
       viewer = null;
     }
     navigationBoundsHandler = null;
@@ -969,7 +977,7 @@ export function init() {
         scheduleNavigationBoundsRefresh(v2);
       }
       syncGridDisplay();
-      setStatus(`${visible.length} layer${visible.length > 1 ? 's' : ''} loaded`);
+      setStatus(`Showing ${sceneLabel(visible[0].name)}`);
     } catch (err) {
       console.error(err);
       setStatus('Failed to load scene. Check file format.', 'error');
@@ -1152,7 +1160,7 @@ export function init() {
   async function importSceneRecord(record, statusMsg) {
     const ext = getExt(record.fileName);
     const format = formatForExt(ext);
-    if (!format) {
+    if (format == null) {
       setStatus(`Unsupported file: ${record.fileName}`, 'error');
       return false;
     }
@@ -1184,6 +1192,7 @@ export function init() {
     fillTransformInputs(transform);
     renderLayerList();
     await rebuildScenes();
+    syncRail();
     if (statusMsg) setStatus(statusMsg);
     return true;
   }
@@ -1227,7 +1236,7 @@ export function init() {
       setStatus(UNSUPPORTED_EXT_MSG, 'error');
       return;
     }
-    if (!formatForExt(ext)) {
+    if (formatForExt(ext) == null) {
       setStatus(`Unsupported file: ${file.name}`, 'error');
       return;
     }
@@ -1247,11 +1256,11 @@ export function init() {
       if (cached?.data && cached.fileName === DEFAULT_SCENE_FILE) {
         const ok = await importSceneRecord(
           { ...cached, transform: transformForSampleRecord(cached) },
-          `Loaded ${cached.fileName}`
+          `Showing ${sceneLabel(cached.fileName)}`
         );
         if (ok) return;
       }
-      setStatus('Downloading sample scene…', 'loading');
+      setStatus('Downloading room scan…', 'loading');
       const bundled = await fetchBundledDefaultScene();
       if (bundled) {
         setStatus('Download complete!', 'load-done');
@@ -1259,7 +1268,7 @@ export function init() {
         if (disposed) return;
         const ok = await importSceneRecord(
           { fileName: bundled.fileName, data: bundled.data, transform: defaultSampleTransform() },
-          `Loaded ${bundled.fileName}`
+          `Showing ${sceneLabel(bundled.fileName)}`
         );
         if (ok) {
           await persistCurrentScene();
@@ -1270,11 +1279,33 @@ export function init() {
     } catch (err) {
       console.error(err);
       setStatus(
-        'Could not load sample scene. Deploy the .ply with Git LFS on Pages, add assets/spatial/*.ply, set meta spatial-sample-url, or use Import file.',
+        'Could not load the room scene.',
         'error'
       );
     }
   }
+
+  const adjustToggle = document.getElementById('sm-adjust-toggle');
+  const adjustClose = document.getElementById('sm-adjust-close');
+  const adjustPanel = document.getElementById('sm-adjust');
+
+  function setAdjustOpen(open) {
+    if (!adjustPanel || !adjustToggle) return;
+    adjustPanel.hidden = !open;
+    adjustToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    adjustToggle.classList.toggle('is-active', open);
+  }
+
+  /** Room button is lit while the splat is on screen; Adjust only applies to the splat. */
+  function syncRail() {
+    const roomOn = !activePreview && layers.length > 0;
+    loadSampleBtn?.classList.toggle('is-active', roomOn);
+    if (adjustToggle) adjustToggle.disabled = !roomOn;
+    if (!roomOn) setAdjustOpen(false);
+  }
+
+  bind(adjustToggle, 'click', () => setAdjustOpen(adjustPanel?.hidden));
+  bind(adjustClose, 'click', () => setAdjustOpen(false));
 
   function setupPanels() {
     root.querySelectorAll('[data-sm-panel-toggle]').forEach((head) => {
@@ -1398,13 +1429,17 @@ export function init() {
   });
 
   bind(loadSampleBtn, 'click', async () => {
+    if (layers.length) {
+      exitPreviewMode();
+      return;
+    }
     exitPreviewMode();
-    setStatus('Downloading sample scene…', 'loading');
+    setStatus('Downloading room scan…', 'loading');
     try {
       const bundled = await fetchBundledDefaultScene();
       if (!bundled) {
         setStatus(
-          'Sample scene not found on this host. Use Import file, deploy LFS asset, or set meta spatial-sample-url (see docs).',
+          'Room scene not found on this host.',
           'error'
         );
         return;
@@ -1414,7 +1449,7 @@ export function init() {
       if (disposed) return;
       const ok = await importSceneRecord(
         { fileName: bundled.fileName, data: bundled.data, transform: defaultSampleTransform() },
-        `Loaded ${bundled.fileName}`
+        `Showing ${sceneLabel(bundled.fileName)}`
       );
       if (ok) await persistCurrentScene();
     } catch {
@@ -1427,6 +1462,7 @@ export function init() {
   setupTransform();
   renderLayerList();
   syncGridDisplay();
+  syncRail();
   loadDefaultSceneOnInit();
 
   return () => {

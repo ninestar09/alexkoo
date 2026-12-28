@@ -53,11 +53,72 @@
     .topControls {
       display: none !important;
     }
+    /* Sound toggle (the app's own LISTEN button lives in the hidden HUD) */
+    .cr-sound {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 50;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px 9px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(10, 12, 18, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: rgba(255, 255, 255, 0.85);
+      font: 600 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, color 0.2s;
+    }
+
+    .cr-sound:hover {
+      border-color: rgba(255, 255, 255, 0.45);
+      color: #fff;
+    }
+
+    .cr-sound.is-on {
+      border-color: rgba(255, 196, 92, 0.7);
+      background: rgba(255, 196, 92, 0.14);
+      color: #ffd58a;
+    }
+
+    .cr-sound:focus-visible {
+      outline: 2px solid #ffd58a;
+      outline-offset: 3px;
+    }
+
+    .cr-sound svg {
+      width: 16px;
+      height: 16px;
+      flex: none;
+    }
+
+    .cr-sound .cr-on,
+    .cr-sound.is-on .cr-off {
+      display: none;
+    }
+
+    .cr-sound.is-on .cr-on {
+      display: inline;
+    }
   </style>
 </head>
 
 <body>
   <div id="root"></div>
+  <button type="button" class="cr-sound" id="cr-sound" aria-pressed="false" aria-label="Turn sound on">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor" stroke="none"/>
+      <g class="cr-off"><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></g>
+      <g class="cr-on"><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></g>
+    </svg>
+    <span class="cr-off">Sound off</span><span class="cr-on">Sound on</span>
+  </button>
   <script type="module" src="cube-rain/assets/index-_H01i304.js"></script>
   <script>
     (function () {
@@ -74,6 +135,29 @@
       if (typeof ResizeObserver !== 'undefined') {
         new ResizeObserver(pingResizeSoon).observe(document.body);
       }
+    })();
+    (function () {
+      var btn = document.getElementById('cr-sound');
+      function listen() { return document.querySelector('.hudButton'); }
+      function sync() {
+        var l = listen();
+        var on = !!(l && l.classList.contains('active'));
+        btn.classList.toggle('is-on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on');
+      }
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var l = listen();
+        if (!l) return;
+        l.click();
+        requestAnimationFrame(sync);
+        setTimeout(sync, 120);
+      });
+      new MutationObserver(sync).observe(document.getElementById('root'), {
+        subtree: true, attributes: true, attributeFilter: ['class'], childList: true
+      });
+      sync();
     })();
   </script>
 </body>
