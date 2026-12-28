@@ -1706,6 +1706,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
   /* AOS early so inner pages can animate header → body; refresh after assets load */
   aos_init();
+  /**
+   * Contact form → Formspree (AJAX). Delegated on document so it also works
+   * after the SPA swaps contact.html in without a full page load.
+   */
+  document.addEventListener('submit', async (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || form.id !== 'contact-form') return;
+    event.preventDefault();
+    const show = (sel, on) => form.querySelector(sel)?.classList.toggle('d-block', on);
+    const button = form.querySelector('button[type="submit"]');
+    if (button) button.disabled = true;
+    show('.loading', true); show('.error-message', false); show('.sent-message', false);
+    try {
+      const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error((data.errors || []).map((e) => e.message).join(', ') || 'Something went wrong. Please try again.');
+      }
+      form.reset();
+      show('.loading', false); show('.sent-message', true);
+    } catch (err) {
+      show('.loading', false);
+      const box = form.querySelector('.error-message');
+      if (box) box.textContent = err.message || 'Could not send. Please check your connection and try again.';
+      show('.error-message', true);
+    } finally {
+      if (button) button.disabled = false;
+    }
+  });
+
   window.addEventListener('load', () => {
     if (typeof AOS !== 'undefined') AOS.refresh();
   });
